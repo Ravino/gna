@@ -91,85 +91,72 @@ int gna_mmu_init(struct gna_device *gna_priv)
 	return 0;
 }
 
-static struct scatterlist *gna_iterate_sgl(u64 sg_elems, struct scatterlist *sgl, dma_addr_t *sg_page,
-					int *sg_page_len, int *sg_pages)
-{
-	while (sg_elems-- > 0) {
-		(*sg_page) += PAGE_SIZE;
-		(*sg_pages)++;
-		if (*sg_pages == *sg_page_len) {
-			sgl = sg_next(sgl);
-			if (!sgl)
-				break;
-
-			*sg_page = sg_dma_address(sgl);
-			*sg_page_len =
-				round_up(sg_dma_len(sgl), PAGE_SIZE)
-				>> PAGE_SHIFT;
-			*sg_pages = 0;
-		}
-	}
-
-	return sgl;
-}
-
-
 void gna_mmu_add(struct gna_device *gna_priv, struct drm_gem_shmem_object *drmshmemo)
 {
 	struct gna_mmu_object *mmu;
+	struct sg_table *sgt;
 	struct scatterlist *sgl;
 	dma_addr_t sg_page;
-	int sg_page_len;
 	u32 *pagetable;
-	u32 mmu_page;
 	int sg_pages;
+	int seg;
 	int i;
 	int j;
 
 	mmu = &gna_priv->mmu;
 	mutex_lock(&gna_priv->mmu_lock);
 
-	j = mmu->filled_pages;
-	sgl = drmshmemo->sgt->sgl;
-
-	if (!sgl) {
+	/*
+	 * dma_map_sgtable() may concatenate adjacent pages into a single DMA
+	 * segment.  Only the first sgt->nents entries of the scatter list are
+	 * valid then; the entries following them stay in the sg_next() chain
+	 * with DMA_MAPPING_ERROR and zero length and must not be used.
+	 */
+	sgt = drmshmemo->sgt;
+	if (!sgt || !sgt->sgl || !sgt->nents) {
 		dev_warn(gna_dev(gna_priv), "empty scatter list in memory object\n");
-		goto warn_empty_sgl;
+		goto out;
 	}
+
+	seg = 0;
+	sgl = sgt->sgl;
 	sg_page = sg_dma_address(sgl);
-	sg_page_len = round_up(sg_dma_len(sgl), PAGE_SIZE) >> PAGE_SHIFT;
-	sg_pages = 0;
+	sg_pages = round_up(sg_dma_len(sgl), PAGE_SIZE) >> PAGE_SHIFT;
 
 	for (i = mmu->filled_pts; i < mmu->num_pagetables; i++) {
-		if (!sgl)
-			break;
-
 		pagetable = mmu->pagetables[i];
 
 		for (j = mmu->filled_pages; j < GNA_PT_LENGTH; j++) {
-			mmu_page = sg_page >> PAGE_SHIFT;
-			pagetable[j] = mmu_page;
+			while (sg_pages == 0) {
+				if (++seg >= sgt->nents)
+					goto filled;
 
+				sgl = sg_next(sgl);
+				sg_page = sg_dma_address(sgl);
+				sg_pages = round_up(sg_dma_len(sgl), PAGE_SIZE)
+					>> PAGE_SHIFT;
+			}
+
+			pagetable[j] = sg_page >> PAGE_SHIFT;
+			sg_page += PAGE_SIZE;
+			sg_pages--;
 			mmu->filled_pages++;
-
-			sgl = gna_iterate_sgl(1, sgl, &sg_page, &sg_page_len,
-					&sg_pages);
-			if (!sgl)
-				break;
 		}
 
-		if (j == GNA_PT_LENGTH) {
-			mmu->filled_pages = 0;
-			mmu->filled_pts++;
-		}
+		mmu->filled_pages = 0;
+		mmu->filled_pts++;
 	}
+
+filled:
+	if (sg_pages > 0 || seg + 1 < sgt->nents)
+		dev_warn(gna_dev(gna_priv), "not all pages mapped, mmu address space exhausted\n");
 
 	mmu->hwdesc->mmu.vamaxaddr =
 		(mmu->filled_pts * PAGE_SIZE * GNA_PGDIR_ENTRIES) +
 		(mmu->filled_pages * PAGE_SIZE) - 1;
 	dev_dbg(gna_dev(gna_priv), "vamaxaddr: %u\n", mmu->hwdesc->mmu.vamaxaddr);
 
-warn_empty_sgl:
+out:
 	mutex_unlock(&gna_priv->mmu_lock);
 }
 
