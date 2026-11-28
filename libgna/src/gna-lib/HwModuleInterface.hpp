@@ -44,14 +44,14 @@ public:
     HwModuleInterface& operator=(const HwModuleInterface&) = delete;
 
     HwUarchParams GetCnnParams(ConvolutionFunction2D const* cnnIn, PoolingFunction2D const* poolingIn,
-        const DataMode& outputMode, bool is1D) const;
+        const DataMode& outputMode, bool is1D, uint32_t nSegs = 0) const;
 
     bool IsModuleLoaded() const;
 protected:
     HwUarchParams Get1DParams(ConvolutionFunction2D const* cnnIn, PoolingFunction2D const* poolingIn,
-        const DataMode& outputMode) const;
+        const DataMode& outputMode, uint32_t nSegs) const;
     HwUarchParams Get2DParams(ConvolutionFunction2D const* cnnIn, PoolingFunction2D const* poolingIn,
-        const DataMode& outputMode) const;
+        const DataMode& outputMode, uint32_t nSegs) const;
     static int32_t GetPoolingMode(PoolingFunction2D const* poolingIn);
 
     bool SetConfig(DeviceVersion deviceVersion);
