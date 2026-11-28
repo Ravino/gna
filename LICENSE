@@ -1,0 +1,6 @@
+This repository contains components under different free software licenses:
+
+- libgna/            LGPL-2.1-or-later (see libgna/LICENSE)
+- driver/            GPL-2.0-only (driver/include/drm/gna_drm.h is
+                     GPL-2.0-only WITH Linux-syscall-note)
+- tests/, tools/, doc/   LGPL-2.1-or-later
