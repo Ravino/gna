@@ -63,5 +63,14 @@ run_shape 64 64 64 64 0 0
 echo '== int8 kernels (desc_probe W8=1)'
 W8=1 "$ROOT/tests/desc_probe" 16 16 16 8 || true
 
+echo '== repacked kernels (kernel size not a multiple of 16B)'
+echo '-- int8 C=8 F=8 (wrong result before automatic repacking)'
+W8=1 "$ROOT/tests/desc_probe" 16 16 8 8 || true
+echo '-- int16 C=2 F=16'
+"$ROOT/tests/desc_probe" 16 16 2 16 || true
+
+echo '== multi-buffer layout (sg walker)'
+"$ROOT/tests/padcheck_sep" 8 8 8 16 144 || true
+
 echo '== recent kernel messages mentioning gna'
 dmesg --ctime 2>/dev/null | grep -i gna | tail -15
