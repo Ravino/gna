@@ -138,7 +138,11 @@ GenerationCapabilities GetVerCaps<Gna2DeviceVersionEmbedded3_1>()
 template<>
 GenerationCapabilities GetVerCaps<Gna2DeviceVersion3_5>()
 {
-    return DeriveVerCaps<Gna2DeviceVersion3_0, Gna2DeviceGeneration3_1>();
+    static auto caps = DeriveVerCaps<Gna2DeviceVersion3_0, Gna2DeviceGeneration3_1>();
+    // The 3.5 hardware module rejects the legacy 1D descriptor.  Without the
+    // CNN1D feature a 1D operation is emitted through the 2D path with H=1.
+    caps.Features.erase(CNN1D);
+    return caps;
 }
 
 // for relaxed limits
