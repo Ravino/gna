@@ -72,16 +72,16 @@ HwModuleInterface::HwModuleInterface(DeviceVersion deviceVersion)
 }
 
 HwUarchParams HwModuleInterface::GetCnnParams(ConvolutionFunction2D const* cnnIn, PoolingFunction2D const* poolingIn,
-                                              const DataMode& outputMode, bool is1D) const
+                                              const DataMode& outputMode, bool is1D, uint32_t nSegs) const
 {
     Expect::True(isModuleLoaded, Gna2StatusHardwareModuleNotFound);
     Expect::NotNull(cnnIn);
 
     if (is1D)
     {
-        return Get1DParams(cnnIn, poolingIn, outputMode);
+        return Get1DParams(cnnIn, poolingIn, outputMode, nSegs);
     }
-    return Get2DParams(cnnIn, poolingIn, outputMode);
+    return Get2DParams(cnnIn, poolingIn, outputMode, nSegs);
 }
 
 int32_t HwModuleInterface::GetPoolingMode(PoolingFunction2D const* poolingIn)
@@ -128,7 +128,7 @@ bool HwModuleInterface::SetConfig(DeviceVersion deviceVersion)
 }
 
 HwUarchParams HwModuleInterface::Get1DParams(ConvolutionFunction2D const* cnnIn, PoolingFunction2D const* poolingIn,
-                                             const DataMode& outputMode) const
+                                             const DataMode& outputMode, uint32_t nSegs) const
 {
 #if 1 == GNA_HW_LIB_ENABLED
     auto const LD_2DCNN = GNA3_NewLD();
@@ -172,7 +172,7 @@ HwUarchParams HwModuleInterface::Get1DParams(ConvolutionFunction2D const* cnnIn,
     }
     // Activation @ Setting 2DCNNc Parameters
     LD_2DCNN->OpStruct.GNA3_OP_1DCNN.ACTx = static_cast<GNA3_Prec_t>(outputMode.Size);
-    LD_2DCNN->OpStruct.GNA3_OP_1DCNN.NSegs = 0;
+    LD_2DCNN->OpStruct.GNA3_OP_1DCNN.NSegs = static_cast<uint16_t>(nSegs);
 
     auto const validationResult = GNA3_PopLD(LD_2DCNN);
     auto adaptHW = GNA3_AdaptHW_t{LD_2DCNN->AdaptHW};
@@ -193,7 +193,7 @@ HwUarchParams HwModuleInterface::Get1DParams(ConvolutionFunction2D const* cnnIn,
 }
 
 HwUarchParams HwModuleInterface::Get2DParams(ConvolutionFunction2D const* cnnIn, PoolingFunction2D const* poolingIn,
-                                             const DataMode& outputMode) const
+                                             const DataMode& outputMode, uint32_t nSegs) const
 {
 #if 1 == GNA_HW_LIB_ENABLED
     auto const LD_2DCNN = GNA3_NewLD();
@@ -246,7 +246,7 @@ HwUarchParams HwModuleInterface::Get2DParams(ConvolutionFunction2D const* cnnIn,
     }
     // Activation @ Setting 2DCNNc Parameters
     LD_2DCNN->OpStruct.GNA3_OP_2DCNNc.ACTx = static_cast<GNA3_Prec_t>(outputMode.Size);
-    LD_2DCNN->OpStruct.GNA3_OP_2DCNNc.NSegs = 0;
+    LD_2DCNN->OpStruct.GNA3_OP_2DCNNc.NSegs = static_cast<uint16_t>(nSegs);
 
     if ((LD_2DCNN->OpStruct.GNA3_OP_2DCNNc.ACTx == GNA3_INT32) && (LD_2DCNN->OpStruct.GNA3_OP_2DCNNc.NSegs == 0)) {
         LD_2DCNN->OpStruct.GNA3_OP_2DCNNc.ACTx = GNA3_DIS;
