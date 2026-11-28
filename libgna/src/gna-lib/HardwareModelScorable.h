@@ -52,6 +52,10 @@ public:
 protected:
     DriverInterface &driverInterface;
 
+    // Per-kernel 16B-padded weight image, used when the filters layout in the
+    // application buffer does not match the hardware stride.
+    std::unique_ptr<Memory> paddedKernels;
+
     std::map<uint32_t, std::unique_ptr<HardwareRequest>> hardwareRequests;
     std::mutex hardwareRequestsLock;
 
@@ -62,6 +66,8 @@ protected:
     bool IsSoftwareLayer(uint32_t layerIndex) const override;
 
     std::unique_ptr<Memory> allocLD(uint32_t ldMemorySize, uint32_t ldSize = Memory::GNA_BUFFER_ALIGNMENT) override;
+
+    void PreparePaddedKernels();
 };
 
 }
