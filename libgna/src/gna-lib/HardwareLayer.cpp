@@ -579,8 +579,10 @@ void HardwareLayerCnn::save()
 
 HwUarchParams HardwareLayerCnn2D::CalculateUArchConfig() const
 {
+    auto const* actFn = SoftwareLayer.Get()->Transforms.GetOptional<ActivationFunction>(ActivationTransform);
+    uint32_t const nSegs = (actFn != nullptr && actFn->Segments != nullptr) ? actFn->Segments->Count : 0u;
     auto const config = HwModule.GetCnnParams(&cnn, pooling,
-        SoftwareLayer.GetOutputTransform().Output->Mode, is1D);
+        SoftwareLayer.GetOutputTransform().Output->Mode, is1D, nSegs);
     if (!config.Valid)
     {
         throw GnaModelErrorException(Gna2ItemTypeOperationHardwareDescriptor, Gna2ErrorTypeArgumentInvalid, 0);
