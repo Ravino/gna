@@ -40,6 +40,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 
 using namespace GNA;
@@ -166,6 +167,17 @@ uint32_t HardwareLayer::GetScrlen(uint32_t indicesCount) const
 {
     UNREFERENCED_PARAMETER(indicesCount);
     throw GnaException(Gna2StatusXnnErrorLyrCfg);
+}
+
+uint32_t HardwareLayer::GetPaddedKernelsSize() const
+{
+    return 0;
+}
+
+uint32_t HardwareLayer::StorePaddedKernels(uint8_t * destination)
+{
+    UNREFERENCED_PARAMETER(destination);
+    return 0;
 }
 
 uint32_t HardwareLayer::GetLdScrlenOffset() const
@@ -593,6 +605,40 @@ HwUarchParams HardwareLayerCnn2D::CalculateUArchConfig() const
 uint32_t HardwareLayerCnn2D::GetKernelMemorySize(FiltersTensor const * filter)
 {
     return RoundUp(filter->Size / filter->Count, 16u);
+}
+
+uint32_t HardwareLayerCnn2D::GetPaddedKernelsSize() const
+{
+    if (!cnn.Filters || !cnn.Filters->Buffer || 0 == cnn.Filters->Count)
+    {
+        return 0;
+    }
+    auto const kernelSize = cnn.Filters->Size / cnn.Filters->Count;
+    auto const paddedSize = GetKernelMemorySize(cnn.Filters.get());
+    return paddedSize == kernelSize ? 0 : paddedSize * cnn.Filters->Count;
+}
+
+uint32_t HardwareLayerCnn2D::StorePaddedKernels(uint8_t * destination)
+{
+    auto const paddedKernelsSize = GetPaddedKernelsSize();
+    if (0 == paddedKernelsSize || nullptr == destination)
+    {
+        return 0;
+    }
+
+    auto const filters = cnn.Filters.get();
+    auto const kernelSize = filters->Size / filters->Count;
+    auto const paddedSize = GetKernelMemorySize(filters);
+    auto const source = filters->Buffer.Get<uint8_t>();
+
+    for (uint32_t i = 0; i < filters->Count; i++)
+    {
+        auto const kernel = destination + i * paddedSize;
+        std::memcpy(kernel, source + i * kernelSize, kernelSize);
+        std::memset(kernel + kernelSize, 0, paddedSize - kernelSize);
+    }
+    XnnDescriptor[weight_buffer] = BaseAddress{ destination };
+    return paddedKernelsSize;
 }
 
 uint32_t HardwareLayerCnn2D::GetConvolutionMemorySize(DeviceVersion deviceVersion,
