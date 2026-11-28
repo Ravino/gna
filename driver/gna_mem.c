@@ -188,10 +188,17 @@ bool gna_gem_object_put_pages_sgt(struct gna_gem_object *gnagemo)
 
 	if (!dma_resv_trylock(drmgemo->resv))
 		return false;
-	dma_unmap_sgtable(drmgemo->dev->dev, shmem->sgt, DMA_BIDIRECTIONAL, 0);
-	sg_free_table(shmem->sgt);
-	kfree(shmem->sgt);
-	shmem->sgt = NULL;
+
+	if (shmem->sgt) {
+		dma_unmap_sgtable(drmgemo->dev->dev, shmem->sgt,
+				  DMA_BIDIRECTIONAL, 0);
+		sg_free_table(shmem->sgt);
+		kfree(shmem->sgt);
+		shmem->sgt = NULL;
+		/* balance the reference taken by drm_gem_shmem_get_pages_sgt() */
+		drm_gem_shmem_put_pages_locked(shmem);
+	}
+
 	dma_resv_unlock(drmgemo->resv);
 
 	return true;
