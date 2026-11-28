@@ -10,6 +10,7 @@ Module.symvers
 
 # Library and test build output
 libgna/bin/
+.build-libgna/
 tests/conv_test
 tests/conv1d_test
 tests/desc_probe
