@@ -80,6 +80,12 @@ public:
 
     virtual uint32_t GetScrlen(uint32_t indicesCount) const;
 
+    // Size of the per-kernel 16B-padded weight image, 0 when no repacking is needed.
+    virtual uint32_t GetPaddedKernelsSize() const;
+    // Copies kernels into destination (16B padded per kernel) and points the
+    // weight_buffer descriptor field there; returns the number of bytes used.
+    virtual uint32_t StorePaddedKernels(uint8_t * destination);
+
 protected:
     static const std::map<const nn_operation, const NN_OP_TYPE> OperationsMap;
 
@@ -206,6 +212,9 @@ public:
 
     static uint32_t GetPoolingMemorySize(DeviceVersion deviceVersion,
         PoolingFunction2D const * poolingIn, const DataMode& outputMode);
+
+    uint32_t GetPaddedKernelsSize() const override;
+    uint32_t StorePaddedKernels(uint8_t * destination) override;
 
 protected:
     void save();
