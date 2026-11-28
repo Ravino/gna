@@ -3,7 +3,7 @@
 // is safe to run while an orphaned DRM node exists (GET_PARAMETER only).
 //
 // Build (against the open library under test):
-//   g++ -std=c++17 -O2 -I<libgna>/src/gna-api device_version_probe.cpp \
+//   g++ -std=c++17 -O2 -I<libgna>/src/gna-api device_version_probe.cpp
 //       -L<libgna>/bin/gna-lib/LNX-RELEASE/x64 -lgna -o device_version_probe
 
 #include "gna2-api.h"
