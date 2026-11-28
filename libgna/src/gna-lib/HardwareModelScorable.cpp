@@ -27,6 +27,44 @@ HardwareModelScorable::HardwareModelScorable(CompiledModel const & softwareModel
     subModels{ subModelsIn }
 {
     Build();
+    PreparePaddedKernels();
+}
+
+void HardwareModelScorable::PreparePaddedKernels()
+{
+    uint32_t totalSize = 0;
+    for (auto const & layer : hardwareLayers)
+    {
+        if (layer)
+        {
+            totalSize += layer->GetPaddedKernelsSize();
+        }
+    }
+    if (0 == totalSize)
+    {
+        return;
+    }
+
+    paddedKernels = allocLD(totalSize);
+    if (!paddedKernels)
+    {
+        throw GnaException{ Gna2StatusResourceAllocationError };
+    }
+    paddedKernels->Map(driverInterface);
+
+    allocations.Emplace(*paddedKernels);
+    auto const modelSize = allocations.GetMemorySizeAlignedToPage();
+    Expect::InRange(modelSize, HardwareCapabilities::MaximumModelSize,
+        Gna2StatusMemoryTotalSizeExceeded);
+
+    auto destination = paddedKernels->GetBuffer<uint8_t>();
+    for (auto const & layer : hardwareLayers)
+    {
+        if (layer)
+        {
+            destination += layer->StorePaddedKernels(destination);
+        }
+    }
 }
 
 uint32_t HardwareModelScorable::GetBufferOffsetForConfiguration(
