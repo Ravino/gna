@@ -1,0 +1,37 @@
+# Kernel module build output
+*.o
+*.ko
+*.mod
+*.mod.c
+.*.cmd
+modules.order
+Module.symvers
+.tmp_versions/
+
+# Library and test build output
+libgna/bin/
+tests/conv_test
+tests/desc_probe
+tests/device_version_probe
+tests/affine_probe
+tests/gmm_probe
+tests/recurrent_probe
+tests/abi_smoke
+tools/query_params
+tools/drm_shim/*.o
+tools/drm_shim/*.so
+
+# CMake output inside libgna/build (sources there are cmake/ and hw_module/)
+libgna/build/CMakeCache.txt
+libgna/build/CMakeFiles/
+libgna/build/Makefile
+libgna/build/cmake_install.cmake
+libgna/build/CTestTestfile.cmake
+libgna/build/install_manifest.txt
+libgna/build/*.ninja
+libgna/build/.ninja_*
+libgna/build/.cmake/
+
+# Editors
+*.swp
+*~
