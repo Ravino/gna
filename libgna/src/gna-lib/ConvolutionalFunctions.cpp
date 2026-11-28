@@ -29,12 +29,12 @@ try :
     Count{ Dimensions.at(GNA_DIM_N) },
     CoefficientCount{ Dimensions.at(GNA_DIM_W) }
 {
-    // validate buffer size with padding
+    // validate buffer size; kernels are repacked with 16B padding before scoring,
+    // so the application buffer only has to cover the contiguous tensor data
     if (Gna2TensorModeDisabled != Mode.Mode)
     {
-        const auto kernelMemorySize = HardwareLayerCnn2D::GetKernelMemorySize(this);
         const auto caps = static_cast<const TensorLimits *>(validator->Capabilities);
-        validator->ValidateBufferIfSet(Buffer, kernelMemorySize * Count, caps->GetAddressAlign());
+        validator->ValidateBufferIfSet(Buffer, Size, caps->GetAddressAlign());
     }
 }
 catch (GnaException&)
