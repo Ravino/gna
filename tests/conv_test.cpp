@@ -17,7 +17,9 @@ int main(int argc,char**argv){
   uint32_t OH=H+2*PH-KH+1, OW=W+2*PW-KW+1;
   srand(1);
   bool w8=getenv("W8")!=nullptr; std::vector<int16_t> in(H*W*C), wt(F*KH*KW*C); std::vector<int32_t> bias(F);
-  for(auto&x:in) x=(rand()%101)-50; for(auto&x:wt) x=(rand()%21)-10; for(auto&x:bias) x=(rand()%2001)-1000;
+  for (auto& x : in) x = (rand()%101)-50;
+  for (auto& x : wt) x = (rand()%21)-10;
+  for (auto& x : bias) x = (rand()%2001)-1000;
   uint32_t n; chk(Gna2DeviceGetCount(&n),"count"); uint32_t dev=n-1;
   Gna2DeviceVersion v=Gna2DeviceVersionSoftwareEmulation; Gna2DeviceGetVersion(dev,&v); printf("device version 0x%x\n",(unsigned)v);
   chk(Gna2DeviceOpen(dev),"open");
