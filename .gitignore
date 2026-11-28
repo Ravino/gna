@@ -17,6 +17,10 @@ tests/device_version_probe
 tests/affine_probe
 tests/gmm_probe
 tests/recurrent_probe
+tests/padcheck
+tests/padcheck_bias
+tests/padcheck_sep
+tests/padcheck_sep2
 tests/abi_smoke
 tools/query_params
 tools/drm_shim/*.o
