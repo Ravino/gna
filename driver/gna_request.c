@@ -125,7 +125,7 @@ static void gna_request_process(struct work_struct *work)
 	 * wq:  X -> true
 	 * isr: X -> false
 	 */
-	gna_priv->dev_busy = true;
+	WRITE_ONCE(gna_priv->dev_busy, true);
 
 	ret = gna_score(score_request);
 	if (ret) {
@@ -139,7 +139,7 @@ static void gna_request_process(struct work_struct *work)
 	hw_timeout = gna_priv->recovery_timeout_jiffies;
 
 	hw_timeout = wait_event_timeout(gna_priv->dev_busy_waitq,
-			!gna_priv->dev_busy, hw_timeout);
+			!READ_ONCE(gna_priv->dev_busy), hw_timeout);
 
 	if (!hw_timeout)
 		dev_warn(gna_dev(gna_priv), "hardware timeout occurred\n");
@@ -197,6 +197,10 @@ static struct gna_request *gna_request_create(struct drm_file *file,
 	return score_request;
 }
 
+/* Upper bounds for user-controlled counts (they size kernel allocations). */
+#define GNA_MAX_REQUEST_BUFFERS	4096
+#define GNA_MAX_BUFFER_PATCHES	(1U << 20)
+
 /*
  * returns true if [inner_offset, inner_size) is embraced by [0, outer_size). False otherwise.
  */
@@ -244,6 +248,8 @@ static int gna_buffer_fill_patches(struct gna_buffer *buffer, struct gna_device 
 	patch_count = buffer->patch_count;
 	if (!patch_count)
 		return 0;
+	if (patch_count > GNA_MAX_BUFFER_PATCHES)
+		return -EINVAL;
 
 	patches = kvmalloc_array(patch_count, sizeof(struct gna_memory_patch), GFP_KERNEL);
 	if (!patches)
@@ -289,6 +295,8 @@ static int gna_request_fill_buffers(struct gna_request *score_request,
 	gna_priv = to_gna_device(score_request->drm_f->minor->dev);
 
 	buffer_count = compute_cfg->buffer_count;
+	if (buffer_count > GNA_MAX_REQUEST_BUFFERS)
+		return -EINVAL;
 	buffer_list = kvmalloc_array(buffer_count, sizeof(*buffer_list), GFP_KERNEL);
 	if (!buffer_list)
 		return -ENOMEM;
@@ -296,7 +304,7 @@ static int gna_request_fill_buffers(struct gna_request *score_request,
 	cfg_buffers = u64_to_user_ptr(compute_cfg->buffers_ptr);
 	for (i = 0; i < buffer_count; ++i) {
 		if (copy_from_user(&buffer_list[i].gna, cfg_buffers+i,
-					sizeof(*buffer_list))) {
+					sizeof(struct gna_buffer))) {
 			ret = -EFAULT;
 			goto err_free_buffers;
 		}
@@ -310,7 +318,8 @@ static int gna_request_fill_buffers(struct gna_request *score_request,
 		if (buffer->gna.offset != 0) {
 			dev_dbg(gna_dev(gna_priv), "buffer->offset = %llu for handle %u in score config\n",
 				buffer->gna.offset, buffer->gna.handle);
-			return -EINVAL;
+			ret = -EINVAL;
+			goto err_zero_patch_user_ptr;
 		}
 
 		for (j = 0; j < i; j++) {
@@ -376,7 +385,9 @@ err_free_patches:
 	 */
 	for (j = 0; j <= i; j++) {
 		kvfree((void *)(uintptr_t)buffer_list[j].gna.patches_ptr);
-		drm_gem_object_put(&buffer_list[j].gem->base.base);
+		/* the buffer that failed the lookup (or an earlier check) has no object yet */
+		if (buffer_list[j].gem)
+			drm_gem_object_put(&buffer_list[j].gem->base.base);
 	}
 
 err_free_buffers:
