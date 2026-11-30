@@ -99,7 +99,6 @@ static void gna_delete_file_requests(struct drm_file *file, struct gna_device *g
 				if (is_pending)
 					atomic_dec(&gna_priv->enqueued_requests);
 				kref_put(&req->refcount, gna_request_release);
-				break;
 			}
 		}
 	}
@@ -158,7 +157,7 @@ static irqreturn_t gna_interrupt(int irq, void *priv)
 	struct gna_device *gna_priv;
 
 	gna_priv = (struct gna_device *)priv;
-	gna_priv->dev_busy = false;
+	WRITE_ONCE(gna_priv->dev_busy, false);
 	wake_up(&gna_priv->dev_busy_waitq);
 	return IRQ_HANDLED;
 }
