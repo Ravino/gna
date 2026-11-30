@@ -17,7 +17,7 @@ It is a tested configuration, not a hard requirement.
 - `libgna/build/hw_module/` - the `gnahw` module: layer microarchitecture parameters;
 - `tests/` - probe programs for every supported layer and a post-reboot check of the stack;
 - `tools/` - `query_params` and `drm_shim` for the old misc interface;
-- `doc/USER_GUIDE.md` - user guide: build, Gna2 API, data layouts, diagnostics.
+- `doc/USER_GUIDE.md` (English), `doc/USER_GUIDE.ru.md` (Russian) - user guide: build, Gna2 API, data layouts, diagnostics.
 
 ## Supported on hardware
 
