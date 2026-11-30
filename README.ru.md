@@ -16,7 +16,7 @@ GNA 3.5 (Arrow Lake / Meteor Lake) и аппаратный модуль `gnahw`,
 - `libgna/build/hw_module/` - модуль `gnahw`: расчёт uArch-параметров слоёв;
 - `tests/` - probe-программы для всех поддерживаемых слоёв и проверка стека;
 - `tools/` - `query_params` и `drm_shim` для старого misc-интерфейса;
-- `doc/USER_GUIDE.md` - руководство: сборка, Gna2 API, раскладки, диагностика.
+- `doc/USER_GUIDE.ru.md` (русский), `doc/USER_GUIDE.md` (английский) - руководство: сборка, Gna2 API, раскладки, диагностика.
 
 ## Что умеет
 
