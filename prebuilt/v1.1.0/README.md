@@ -42,7 +42,7 @@ cd prebuilt/v1.1.0 && sha256sum -c SHA256SUMS
 
 Модуль собран под конкретное ядро `7.3.4+deb13-amd64`
 (`vermagic=7.3.4+deb13-amd64 SMP preempt mod_unload`), подписан ключом
-`/etc/secureboot/modules.key` и валиден только при Secure Boot с этим ключом.
+ключом модулей Secure Boot вашей машины и валиден только при Secure Boot с этим ключом.
 На другом ядре модуль нужно пересобрать из `driver/`; библиотека от версии
 ядра не зависит.
 
