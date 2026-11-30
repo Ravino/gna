@@ -174,7 +174,8 @@ static int gna_workqueue_init(struct gna_device *gna_priv)
 {
 	const char *name = gna_name(gna_priv);
 
-	gna_priv->request_wq = create_singlethread_workqueue(name);
+	/* same strict ordering as create_singlethread_workqueue(), but the worker runs at high priority so GNA requests do not wait behind ordinary tasks on a busy CPU */
+	gna_priv->request_wq = alloc_ordered_workqueue("%s", WQ_HIGHPRI | WQ_MEM_RECLAIM, name);
 	if (!gna_priv->request_wq)
 		return -EFAULT;
 
