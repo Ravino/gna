@@ -297,7 +297,7 @@ static int gna_request_fill_buffers(struct gna_request *score_request,
 	buffer_count = compute_cfg->buffer_count;
 	if (buffer_count > GNA_MAX_REQUEST_BUFFERS)
 		return -EINVAL;
-	buffer_list = kvmalloc_array(buffer_count, sizeof(*buffer_list), GFP_KERNEL);
+	buffer_list = kvcalloc(buffer_count, sizeof(*buffer_list), GFP_KERNEL);
 	if (!buffer_list)
 		return -ENOMEM;
 
