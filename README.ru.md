@@ -1,3 +1,5 @@
+[English](README.md) | **Русский**
+
 # GNA 3.5: открытый драйвер и библиотека для Intel GNA
 
 Работа с Intel Gaussian Neural Accelerator (GNA) через современный
